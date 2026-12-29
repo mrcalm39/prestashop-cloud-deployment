@@ -1,11 +1,15 @@
+FROM prestashop/prestashop:8-apache AS prestashop_base
 
-# Official PrestaShop Apache image
-FROM prestashop/prestashop:8-apache
+FROM prestashop_base
 
-# Configure Apache to listen on Render's default web port
-RUN sed -i 's/Listen 80/Listen 10000/' /etc/apache2/ports.conf \
+# Explicitly copy the PrestaShop startup script
+COPY --from=prestashop_base /tmp/docker_run.sh /tmp/docker_run.sh
+
+# Verify the script exists and configure Apache
+RUN test -f /tmp/docker_run.sh \
+    && chmod +x /tmp/docker_run.sh \
+    && sed -i 's/Listen 80/Listen 10000/' /etc/apache2/ports.conf \
     && sed -i 's/<VirtualHost \*:80>/<VirtualHost *:10000>/' \
-    /etc/apache2/sites-available/000-default.conf
+       /etc/apache2/sites-available/000-default.conf
 
-# Expose the application port
 EXPOSE 10000
